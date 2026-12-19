@@ -1,0 +1,190 @@
+{
+  "info": {
+    "name": "Restful Booker - data-driven create booking",
+    "description": "One request, ten rows of data. Each row of data/bookings.csv is a booking the API should judge differently; the collection asserts what the API genuinely guarantees and leaves validation gaps to results/summary.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://restful-booker.herokuapp.com"
+    }
+  ],
+  "item": [
+    {
+      "name": "Create booking (data-driven)",
+      "item": [
+        {
+          "name": "Create booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Build the request body from the current row of the data file.",
+                  "const row = pm.iterationData.toObject();",
+                  "const body = {",
+                  "  firstname: row.firstname,",
+                  "  lastname: row.lastname,",
+                  "  totalprice: row.totalprice === '' ? null : Number(row.totalprice),",
+                  "  depositpaid: row.depositpaid === 'true',",
+                  "  bookingdates: { checkin: row.checkin, checkout: row.checkout },",
+                  "  additionalneeds: row.additionalneeds",
+                  "};",
+                  "if (row.omit) { delete body[row.omit]; }",
+                  "pm.collectionVariables.set('requestBody', JSON.stringify(body));",
+                  "pm.collectionVariables.set('caseId', row.case_id);",
+                  "pm.collectionVariables.set('expectedStatus', row.expected_status);",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const row = pm.iterationData.toObject();",
+                  "const code = pm.response.code;",
+                  "",
+                  "pm.test('responds in under 5 seconds', function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "",
+                  "pm.test('status code is a documented outcome (200 or 500)', function () {",
+                  "  pm.expect([200, 500]).to.include(code);",
+                  "});",
+                  "",
+                  "pm.test('accepted bookings come back with an id', function () {",
+                  "  if (code === 200) {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.bookingid).to.be.a('number');",
+                  "    pm.collectionVariables.set('createdId', String(b.bookingid));",
+                  "  }",
+                  "});",
+                  "",
+                  "pm.test('echoed names match what was sent', function () {",
+                  "  if (code !== 200) { return; }",
+                  "  const b = pm.response.json().booking;",
+                  "  pm.expect(b.firstname).to.eql(row.firstname);",
+                  "  pm.expect(b.lastname).to.eql(row.lastname);",
+                  "});",
+                  "",
+                  "pm.test('echoed price matches what was sent', function () {",
+                  "  if (code !== 200 || row.echo === 'skip_price') { return; }",
+                  "  const b = pm.response.json().booking;",
+                  "  pm.expect(b.totalprice).to.eql(Number(row.totalprice));",
+                  "});",
+                  "",
+                  "pm.test('echoed dates match what was sent', function () {",
+                  "  if (code !== 200 || row.echo === 'skip_dates') { return; }",
+                  "  const b = pm.response.json().booking;",
+                  "  pm.expect(b.bookingdates.checkin).to.eql(row.checkin);",
+                  "  pm.expect(b.bookingdates.checkout).to.eql(row.checkout);",
+                  "});",
+                  "",
+                  "pm.test('depositpaid echoes as a boolean', function () {",
+                  "  if (code !== 200 || row.echo === 'skip_deposit') { return; }",
+                  "  pm.expect(pm.response.json().booking.depositpaid).to.be.a('boolean');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read it back",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking/{{createdId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking",
+                "{{createdId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const row = pm.iterationData.toObject();",
+                  "const createdId = pm.collectionVariables.get('createdId');",
+                  "",
+                  "pm.test('responds in under 5 seconds', function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "",
+                  "pm.test('a booking created in this row can be read back', function () {",
+                  "  if (!createdId || row.omit) { return; }",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.firstname).to.eql(row.firstname);",
+                  "  if (row.echo !== 'skip_dates') {",
+                  "    pm.expect(b.bookingdates.checkin).to.eql(row.checkin);",
+                  "  }",
+                  "});",
+                  "",
+                  "pm.test('an unparseable date comes back as the string 0NaN-aN-aN (known gap)', function () {",
+                  "  if (row.echo !== 'skip_dates' || !createdId) { return; }",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.bookingdates.checkin).to.eql('0NaN-aN-aN');",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
