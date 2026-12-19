@@ -58,5 +58,7 @@ Arabic names and additional needs round-trip correctly, which is the one input c
 
 ## Links
 
+- X post: https://x.com/usifZcs/status/2134215714424991994
+- Write-up: https://dev.to/usifz/ten-rows-of-data-two-server-errors-what-a-data-driven-api-suite-found-2f5k
 - Repository: https://github.com/Gsj0/data-driven-api-testing
 - Tags: #QA #APITesting #Postman #DataDrivenTesting
