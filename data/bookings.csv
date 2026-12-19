@@ -1,0 +1,11 @@
+case_id,scenario,firstname,lastname,totalprice,depositpaid,checkin,checkout,additionalneeds,omit,expected_status,echo,finding
+DD-01,valid booking,Usif,Zac,150,true,2027-01-05,2027-01-09,Breakfast,,200,full,
+DD-02,firstname omitted,,Zac,150,true,2027-01-05,2027-01-09,,firstname,400,none,Missing required field returns 500 instead of a validation error
+DD-03,empty lastname,Usif,,150,true,2027-01-05,2027-01-09,,,400,full,Empty lastname is accepted and stored
+DD-04,negative price,Usif,Zac,-50,true,2027-01-05,2027-01-09,,,400,full,Negative totalprice is accepted and stored
+DD-05,price is not a number,Usif,Zac,abc,true,2027-01-05,2027-01-09,,,400,skip_price,A non-numeric price reaches the API as null and the answer is 500
+DD-06,checkout before checkin,Usif,Zac,150,true,2027-01-09,2027-01-05,,,400,full,Checkout earlier than checkin is accepted
+DD-07,date in DD-MM-YYYY,Usif,Zac,150,true,19-12-2026,2027-01-09,,,400,skip_dates,Unparseable date is stored as the string 0NaN-aN-aN
+DD-08,firstname 200 characters,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA,Zac,150,true,2027-01-05,2027-01-09,,,400,full,No length limit on firstname
+DD-09,arabic names,أحمد,زايد,150,true,2027-01-05,2027-01-09,مطار,,200,full,
+DD-10,depositpaid is a string,Usif,Zac,150,yes,2027-01-05,2027-01-09,,,400,skip_deposit,String yes is coerced to boolean true
