@@ -1,0 +1,13 @@
+{
+  "name": "data-driven-api-testing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Data-driven API tests with Postman and Newman against the Restful Booker practice API",
+  "scripts": {
+    "test": "newman run collection/restful-booker-data-driven.postman_collection.json -d data/bookings.csv --reporters cli,json --reporter-json-export results/newman-report.json",
+    "summary": "node scripts/summarize.mjs"
+  },
+  "devDependencies": {
+    "newman": "^6.2.1"
+  }
+}
